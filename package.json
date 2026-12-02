@@ -63,7 +63,7 @@
     "changeset": "changeset",
     "version-packages": "changeset version",
     "release": "changeset publish",
-    "prepublishOnly": "npm run build"
+    "prepublishOnly": "pnpm run build"
   },
   "engines": {
     "node": ">=24"
@@ -90,5 +90,6 @@
     "@types/node": "^26.6.0",
     "typescript": "^7.0.0",
     "vitest": "^4.0.0"
-  }
+  },
+  "packageManager": "pnpm@12.23.0"
 }
