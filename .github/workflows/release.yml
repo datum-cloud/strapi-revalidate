@@ -4,7 +4,8 @@ name: Release
 #  - If they introduce new .changeset/*.md files → opens or updates a
 #    "Version Packages" PR that bumps package.json and updates CHANGELOG.md.
 #  - If the latest commit consumed pending changesets (i.e. the Version
-#    Packages PR was just merged) → runs `npm publish`.
+#    Packages PR was just merged) → runs `changeset publish`, which calls
+#    `pnpm publish`.
 #
 # The same job handles both modes via `changesets/action@v2`.
 
@@ -32,36 +33,36 @@ jobs:
           # changesets needs full history to compute the release notes diff.
           fetch-depth: 0
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      # No registry-url: setup-node would write an .npmrc with a placeholder
+      # token, and OIDC must be the only npm credential.
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
           node-version: '26.14.0'
-          cache: npm
-          registry-url: 'https://registry.npmjs.org'
-
-      # npm OIDC trusted publishing requires npm >= 11.5.1. Node 22's bundled
-      # npm is older than that on most runners as of 2026, so upgrade explicitly.
-      - name: Upgrade npm to latest
-        run: npm install -g npm@latest
+          cache: pnpm
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Build
-        run: npm run build
+        run: pnpm build
 
       - name: Create Release PR or Publish to npm
         uses: changesets/action@v2.1.2
         with:
-          version-script: npm run version-packages
-          publish-script: npm run release
+          version-script: pnpm run version-packages
+          publish-script: pnpm run release
           commit-message: 'chore: version packages'
           pr-title: 'chore: version packages'
           create-github-releases: true
         env:
           # No NPM_TOKEN: this workflow publishes via npm OIDC trusted publishing.
-          # The `id-token: write` permission above lets npm CLI mint a short-lived
-          # OIDC token from GitHub, exchange it with the npm registry, and publish.
+          # The `id-token: write` permission above lets `pnpm publish` mint a
+          # short-lived OIDC token from GitHub, exchange it with the npm
+          # registry, and publish.
           # Configure the trusted publisher at:
           #   https://www.npmjs.com/package/@datum-cloud/strapi-revalidate/access
           # with: repo = datum-cloud/strapi-revalidate, workflow = release.yml.
